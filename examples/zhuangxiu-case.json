@@ -1,0 +1,35 @@
+{
+  "case_id": "zhuangxiu-synthetic-001",
+  "title": "装修核价",
+  "context": "合成输入，仅用于建仓与契约测试；正式任务须替换为真实授权数据并标注来源版本。",
+  "facts": {
+    "synthetic": true,
+    "scenario": "合成样例：装修核价；仅用于建仓与契约测试，不代表真实业务记录",
+    "property": {
+      "id": "SYN-PROP-001",
+      "area_sqm": 89
+    },
+    "quote_lines": [
+      {
+        "item": "合成报价项",
+        "amount": 12000,
+        "currency": "CNY"
+      }
+    ],
+    "commute": {
+      "destination": "合成目的地",
+      "minutes": 42
+    },
+    "district_note": "合成划片信息，正式使用须核实时点与官方来源"
+  },
+  "sources": [
+    {
+      "name": "装修核价合成样例",
+      "version": "2026-12-10",
+      "note": "synthetic fixture"
+    }
+  ],
+  "user_preferences": [
+    "待阶段 B 由用户输入补充"
+  ]
+}

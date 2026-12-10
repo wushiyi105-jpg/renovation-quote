@@ -3,7 +3,7 @@ requires = ["hatchling>=1.25"]
 build-backend = "hatchling.build"
 
 [project]
-name = "zhuangxiu"
+name = "renovation_quote"
 version = "0.1.0"
 description = "装修核价：业主侧核价，非公司侧报价"
 readme = "README.md"
@@ -26,10 +26,10 @@ dev = [
 ]
 
 [project.scripts]
-zhuangxiu = "zhuangxiu.iface.cli:app"
+renovation_quote = "renovation_quote.iface.cli:app"
 
 [tool.hatch.build.targets.wheel]
-packages = ["zhuangxiu"]
+packages = ["renovation_quote"]
 
 [tool.ruff]
 line-length = 100
@@ -39,4 +39,4 @@ target-version = "py310"
 select = ["E", "F", "I", "UP", "B"]
 
 [tool.ruff.lint.isort]
-known-first-party = ["zhuangxiu"]
+known-first-party = ["renovation_quote"]

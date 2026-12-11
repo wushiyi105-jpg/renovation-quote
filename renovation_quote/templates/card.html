@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ row.report_id }} · 报价差异与补项核对单</title>
+  <style>
+    body { font-family: -apple-system, "Microsoft YaHei", sans-serif; margin: 32px; color: #1f2328; }
+    h1 { font-size: 20px; margin-bottom: 4px; }
+    h2 { font-size: 15px; margin-top: 26px; }
+    .sub { color: #6b7280; font-size: 13px; margin-bottom: 18px; }
+    .kpis { display: flex; gap: 12px; margin: 16px 0 8px; flex-wrap: wrap; }
+    .kpi { border: 1px solid #e5e7eb; border-radius: 8px; padding: 10px 14px; min-width: 110px; }
+    .kpi b { display: block; font-size: 20px; }
+    table { border-collapse: collapse; width: 100%; font-size: 13px; }
+    th, td { border-bottom: 1px solid #eceff3; padding: 7px; text-align: left; vertical-align: top; }
+    th { background: #f8fafc; }
+    .block { color: #b91c1c; font-weight: 600; }
+    .remind { color: #92400e; }
+    .pass { color: #047857; }
+    .fail { color: #b91c1c; }
+    blockquote { border-left: 3px solid #d1d5db; margin: 10px 0; padding: 6px 12px; color: #374151; }
+    code { background: #f3f4f6; padding: 1px 4px; border-radius: 4px; }
+  </style>
+</head>
+<body>
+  <h1>{{ row.report_id }} · 报价差异与补项核对单</h1>
+  <div class="sub">
+    {{ diff }} · 案例 {{ row.case_id }} · v{{ row.version }} · 状态 {{ row.status }} · 更新 {{ row.updated_at }}
+  </div>
+
+  <div class="kpis">
+    <div class="kpi"><b>{{ row.facts['counts']['items'] }}</b>条目</div>
+    <div class="kpi"><b>{{ row.facts['counts']['blocking'] }}</b>阻断</div>
+    <div class="kpi"><b>{{ gates }}</b>门禁</div>
+    <div class="kpi"><b>{{ row.facts['totals']['overpay_text'] }}</b>超付（元）</div>
+    <div class="kpi"><b>{{ row.facts['level'] }}</b>核价等级</div>
+    <div class="kpi"><b>{{ row.facts['quote']['area_sqm'] | round(2) }}</b>建筑面积（㎡）</div>
+  </div>
+
+  <h2>报价单与结论</h2>
+  <table>
+    <tr><th>报价单</th><td>{{ row.facts['quote']['quote_id'] }}（{{ row.facts['quote']['vendor'] }}）</td></tr>
+    <tr><th>申报总额</th><td>{{ row.facts['totals']['declared_text'] }} 元</td></tr>
+    <tr><th>应报总额</th><td>{{ row.facts['totals']['expected_text'] }} 元</td></tr>
+    <tr><th>超付</th><td>{{ row.facts['totals']['overpay_text'] }} 元（{{ row.facts['totals']['ratio_text'] }}%）</td></tr>
+    <tr><th>结论</th><td>{{ row.facts['level'] }} · {{ row.facts['verdict'] }}</td></tr>
+    <tr><th>指导价</th><td>{{ row.facts['reference']['name'] }}（{{ row.facts['reference']['version'] }}）</td></tr>
+  </table>
+
+  <h2>差异条目</h2>
+  <table>
+    <tr><th>编号</th><th>类型</th><th>严重度</th><th>金额口径</th><th>复算说明</th></tr>
+    {% for item in row.facts['items'] %}
+    <tr>
+      <td>{{ item.item_id }}</td>
+      <td>{{ item.kind_label }}</td>
+      <td class="{{ 'block' if item.blocking else 'remind' }}">{{ '阻断' if item.blocking else '提醒' }}</td>
+      <td>{{ item.amount_text }}</td>
+      <td>{{ item.detail }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+
+  <h2>语义归因与核对动作</h2>
+  <table>
+    <tr><th>条目</th><th>归因</th><th>动作</th><th>说明</th></tr>
+    {% for rowf in row.payload['findings'] %}
+    <tr>
+      <td>{{ rowf.item_id }}<br><code>{{ rowf.reason_code }}</code></td>
+      <td>{{ rowf.attribution }}</td>
+      <td>{{ rowf.action }}</td>
+      <td>{{ rowf.note }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+
+  <h2>应补报价项</h2>
+  <table>
+    <tr><th>补项</th><th>名称</th><th>估算金额（元）</th><th>理由</th></tr>
+    {% for rowa in row.payload['addendum'] %}
+    <tr>
+      <td>{{ rowa.add_key }}</td>
+      <td>{{ rowa.label }}</td>
+      <td>{{ rowa.expected_amount }}</td>
+      <td>{{ rowa.rationale }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+
+  <h2>门禁与摘要</h2>
+  <p>
+    门禁 {{ row.marks['checks_count'] }} 项：
+    {% if row.marks['passed'] %}<span class="pass">全部通过</span>
+    {% else %}<span class="fail">未通过 {{ row.marks['failed'] | join(', ') }}</span>{% endif %}
+  </p>
+  <blockquote>{{ row.payload['summary'] }}</blockquote>
+  <p class="sub">
+    核对动作：{{ row.payload['checks'] | join('；') }}<br>
+    风险提示：{{ row.payload['risks'] | join('；') }}<br>
+    成稿：<a href="/reports/{{ row.report_id }}/sheet">/reports/{{ row.report_id }}/sheet</a>
+    · 摘要 {{ row.proof[:16] }}…
+  </p>
+</body>
+</html>

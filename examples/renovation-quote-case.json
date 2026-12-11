@@ -1,35 +1,188 @@
 {
   "case_id": "renovation-quote-synthetic-001",
   "title": "装修核价",
-  "context": "合成输入，仅用于建仓与契约测试；正式任务须替换为真实授权数据并标注来源版本。",
+  "context": "合成输入，仅用于阶段 B 的核价与门禁验证；报价单、指导价与地址均为虚构，不代表任何真实装修公司或项目。",
   "facts": {
     "synthetic": true,
-    "scenario": "合成样例：装修核价；仅用于建仓与契约测试，不代表真实业务记录",
-    "property": {
-      "id": "SYN-PROP-001",
-      "area_sqm": 89
+    "as_of": "2026-12-11",
+    "quote": {
+      "quote_id": "RQ-3072",
+      "vendor": "成都某装饰工程有限公司（合成）",
+      "district": "成都市武侯区（合成）",
+      "area_sqm": 89,
+      "contract_type": "半包（含辅材，不含主材）",
+      "lines": [
+        {
+          "line_id": "L01",
+          "item_key": "PAINT",
+          "label": "墙面乳胶漆",
+          "spec": "立邦净味120",
+          "unit": "㎡",
+          "quantity": 260,
+          "unit_price": 38,
+          "loss_rate": 0.12,
+          "declared_amount": 11648,
+          "raw_text": "墙面乳胶漆（立邦净味120）260 平方米 × 38 元，损耗 12%，小计 11648 元"
+        },
+        {
+          "line_id": "L02",
+          "item_key": "TILE",
+          "label": "地砖铺贴",
+          "spec": "东鹏800×800",
+          "unit": "㎡",
+          "quantity": 78,
+          "unit_price": 62,
+          "loss_rate": 0.06,
+          "declared_amount": 5126.16,
+          "raw_text": "地砖铺贴（东鹏800×800）78 平方米 × 62 元，损耗 6%，小计 5126.16 元"
+        },
+        {
+          "line_id": "L03",
+          "item_key": "CEILING",
+          "label": "石膏板吊顶",
+          "spec": "可耐福轻钢龙骨",
+          "unit": "㎡",
+          "quantity": 32,
+          "unit_price": 180,
+          "loss_rate": 0.08,
+          "declared_amount": 6220.8,
+          "raw_text": "石膏板吊顶（可耐福）32 平方米 × 180 元，损耗 8%，小计 6220.8 元"
+        },
+        {
+          "line_id": "L04",
+          "item_key": "ELECTRIC",
+          "label": "水电改造",
+          "spec": "PVC 阻燃管，2.5 平方线",
+          "unit": "㎡",
+          "quantity": 89,
+          "unit_price": 82,
+          "loss_rate": 0.05,
+          "declared_amount": 7662.9,
+          "raw_text": "水电改造 89 平方米 × 82 元，损耗 5%，小计 7662.9 元"
+        },
+        {
+          "line_id": "L05",
+          "item_key": "CABINET",
+          "label": "定制柜",
+          "spec": "爱格板，投影面积计价",
+          "unit": "㎡",
+          "quantity": 12,
+          "unit_price": 780,
+          "loss_rate": 0,
+          "declared_amount": 9360,
+          "raw_text": "定制柜（爱格板，投影面积）12 平方米 × 780 元，损耗 0%，小计 9360 元"
+        },
+        {
+          "line_id": "L06",
+          "item_key": "ELECTRIC",
+          "label": "水电改造（二次追加）",
+          "spec": "PVC 阻燃管，2.5 平方线",
+          "unit": "㎡",
+          "quantity": 20,
+          "unit_price": 82,
+          "loss_rate": 0.05,
+          "declared_amount": 1722,
+          "raw_text": "水电改造（二次追加）20 平方米 × 82 元，损耗 5%，小计 1722 元"
+        }
+      ]
     },
-    "quote_lines": [
-      {
-        "item": "合成报价项",
-        "amount": 12000,
-        "currency": "CNY"
-      }
-    ],
-    "commute": {
-      "destination": "合成目的地",
-      "minutes": 42
-    },
-    "district_note": "合成划片信息，正式使用须核实时点与官方来源"
+    "reference": {
+      "name": "成都 2026Q4 家装综合指导价（合成）",
+      "version": "2026-Q4",
+      "as_of": "2026-11-30",
+      "prices": [
+        {
+          "item_key": "PAINT",
+          "label": "墙面乳胶漆",
+          "unit": "㎡",
+          "low": 26,
+          "high": 34,
+          "source": "指导价合成表 · 涂料"
+        },
+        {
+          "item_key": "TILE",
+          "label": "地砖铺贴",
+          "unit": "㎡",
+          "low": 55,
+          "high": 70,
+          "source": "指导价合成表 · 泥工"
+        },
+        {
+          "item_key": "CEILING",
+          "label": "石膏板吊顶",
+          "unit": "㎡",
+          "low": 95,
+          "high": 130,
+          "source": "指导价合成表 · 木工"
+        },
+        {
+          "item_key": "ELECTRIC",
+          "label": "水电改造",
+          "unit": "㎡",
+          "low": 65,
+          "high": 90,
+          "source": "指导价合成表 · 水电"
+        },
+        {
+          "item_key": "CABINET",
+          "label": "定制柜",
+          "unit": "㎡",
+          "low": 480,
+          "high": 650,
+          "source": "指导价合成表 · 定制"
+        },
+        {
+          "item_key": "WATERPROOF",
+          "label": "卫生间防水",
+          "unit": "㎡",
+          "low": 45,
+          "high": 60,
+          "source": "指导价合成表 · 防水"
+        }
+      ],
+      "required_scope": [
+        {
+          "item_key": "WATERPROOF",
+          "label": "卫生间防水",
+          "unit": "㎡",
+          "est_quantity": 12,
+          "est_unit_price": 52.5,
+          "note": "卫生间防水：合同清单要求 12 平方米，报价单未单列该项"
+        }
+      ],
+      "optional_scope": [
+        {
+          "item_key": "SITE_PROTECTION",
+          "label": "成品保护",
+          "unit": "项",
+          "est_quantity": 1,
+          "est_unit_price": 800,
+          "note": "成品保护：合同未列，施工期需覆盖门窗与地面，按 1 项 800 元估算"
+        },
+        {
+          "item_key": "WASTE_REMOVAL",
+          "label": "垃圾清运",
+          "unit": "项",
+          "est_quantity": 1,
+          "est_unit_price": 1200,
+          "note": "垃圾清运：合同未列，按 1 项 1200 元估算"
+        }
+      ]
+    }
   },
   "sources": [
     {
-      "name": "装修核价合成样例",
-      "version": "2026-12-10",
+      "name": "装修报价合成样例（业主侧）",
+      "version": "2026-12-11",
       "note": "synthetic fixture"
+    },
+    {
+      "name": "成都家装指导价合成表",
+      "version": "2026-Q4",
+      "note": "synthetic reference band"
     }
   ],
   "user_preferences": [
-    "待阶段 B 由用户输入补充"
+    "业主侧只做核价与补项提醒，不替业主签约让步"
   ]
 }

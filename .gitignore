@@ -5,3 +5,6 @@ __pycache__/
 .ruff_cache/
 data/*.db
 draft.json
+build/
+evidence/
+*.sqlite3

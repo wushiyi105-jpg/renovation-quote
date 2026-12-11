@@ -10,10 +10,11 @@
 
 ## 工程入口
 
-- CLI：`python -m renovation_quote intake --input examples/renovation-quote-case.json`
+- CLI：`python -m renovation_quote run --input examples/renovation-quote-case.json`
 - Web：`uvicorn renovation_quote.iface.web:app`
 - 测试：`pytest -q`
 - 静态检查：`ruff check .`
+- 门禁：`renovation_quote/domain/spec.py` 的 `CHECK_IDS` 是 20 项门禁的唯一来源，改动必须同步 `gate.py` 与 `tests/test_gate.py` 的变异表。
 
 ## 硬约束
 

@@ -4,12 +4,12 @@ build-backend = "hatchling.build"
 
 [project]
 name = "renovation_quote"
-version = "0.1.0"
+version = "0.2.0"
 description = "装修核价：业主侧核价，非公司侧报价"
 readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "MIT" }
-authors = [{ name = "Luo Zhizhi" }]
+authors = [{ name = "罗之之 · 15071889700" }]
 dependencies = [
   "fastapi>=0.115,<1",
   "uvicorn>=0.30,<1",
@@ -39,4 +39,7 @@ target-version = "py310"
 select = ["E", "F", "I", "UP", "B"]
 
 [tool.ruff.lint.isort]
-known-first-party = ["renovation_quote"]
+known-first-party = ["renovation_quote", "tests"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

@@ -15,10 +15,16 @@ jobs:
       matrix:
         python-version: ["3.10", "3.12"]
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python-version }}
+      - name: Show versions
+        run: |
+          python -V
+          python -m pip -V
       - name: Install
         run: |
           python -m pip install --upgrade pip
@@ -34,3 +40,65 @@ jobs:
           name: junit-${{ matrix.python-version }}
           path: junit.xml
           if-no-files-found: warn
+      - name: Synthetic HTTP evidence
+        env:
+          RENOVATION_QUOTE_SYNTHETIC_EVIDENCE: evidence/synthetic-http-evidence.json
+        run: python scripts/synthetic_evidence.py
+      - name: Verify evidence
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          path = Path("evidence/synthetic-http-evidence.json")
+          data = json.loads(path.read_text(encoding="utf-8"))
+          assert data["synthetic"] is True
+          assert data["model_run_status"] == "model_validated"
+          assert data["http_requests"] == 1
+          assert data["gate_passed"] is True
+          assert data["gate_checks"] == 20
+          assert data["gate_failed"] == []
+          counts = data["counts"]
+          assert counts["lines"] == 6
+          assert counts["items"] == 7
+          assert counts["blocking"] == 4
+          assert counts["reminders"] == 3
+          assert counts["arith"] == 1
+          assert counts["price"] == 3
+          assert counts["loss"] == 1
+          assert counts["missing"] == 1
+          assert counts["dup"] == 1
+          assert data["level"] == "C"
+          assert data["verdict"] == "要求重报"
+          assert data["quote_id"] == "RQ-3072"
+          assert data["area_sqm"] == 89
+          assert data["declared_total"] == 41739.86
+          assert data["expected_total"] == 35435.86
+          assert data["overpay"] == 6304.0
+          assert data["overpay_ratio"] == 15.1
+          assert data["item_ids"] == [
+              "AR-01",
+              "PR-01",
+              "PR-02",
+              "PR-03",
+              "LS-01",
+              "MS-01",
+              "DP-01",
+          ]
+          assert data["report_id"].startswith("RQ-")
+          assert 150 <= data["summary_length"] <= 450
+          assert data["findings"] == 7
+          assert data["addendum"] == 3
+          assert data["sheet_bytes"] > 3000
+          print("evidence ok", data["report_id"], data["sheet_bytes"])
+          PY
+      - name: Upload synthetic evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: synthetic-evidence-${{ matrix.python-version }}
+          path: evidence/synthetic-http-evidence.json
+          if-no-files-found: error
+      - name: Summary
+        run: |
+          echo "python=${{ matrix.python-version }}"
+          ls -l evidence

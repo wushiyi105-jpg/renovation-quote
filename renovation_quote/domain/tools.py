@@ -87,6 +87,7 @@ class ToolRegistry:
         facts = self.facts
         return {
             "as_of": facts["as_of"],
+            "quote_id": facts["quote"]["quote_id"],
             "quote": {key: facts["quote"][key] for key in ("quote_id", "vendor", "area_sqm")},
             "counts": facts["counts"],
             "totals": facts["totals"],

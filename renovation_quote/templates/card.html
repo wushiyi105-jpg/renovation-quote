@@ -88,6 +88,23 @@
     {% endfor %}
   </table>
 
+  {% if row.marks.get('agent_plan') %}
+  <h2>工具取证</h2>
+  <table>
+    <tr><th>步骤</th><th>工具</th><th>参数</th><th>观察摘要</th><th>理由</th></tr>
+    {% for step in row.marks['agent_plan']['trace'] if step.get('tool') %}
+    <tr>
+      <td>{{ step.get('step', loop.index) }}</td>
+      <td>{{ step.get('tool') }}</td>
+      <td><code>{{ step.get('args', {}) }}</code></td>
+      <td><code>{{ step.get('observation_sha256', '—')[:12] }}</code></td>
+      <td>{{ step.get('reason', '—') }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+  <p class="sub">计划 SHA：<code>{{ row.marks.get('plan_sha256', '') }}</code>　成稿 SHA：<code>{{ row.marks.get('final_sha256', '') }}</code></p>
+  {% endif %}
+
   <h2>门禁与摘要</h2>
   <p>
     门禁 {{ row.marks['checks_count'] }} 项：

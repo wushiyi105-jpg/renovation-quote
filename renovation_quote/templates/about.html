@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="hero"><p class="kicker">可靠性</p><h1>可复现、可核实、不越界</h1>
+<p>{{ model_task }}</p></section>
+<section class="stats">
+{% for item in checks %}<div class="card"><strong>{{ item.name }}</strong><span>{{ item.desc }}</span></div>{% endfor %}
+</section>
+<section class="card"><h2>边界</h2><p>只改写描述并逐项核对报价事实，不改面积、租金与合规等级，不做发布决定；阻断项未清零前不得发布。</p></section>
+{% endblock %}

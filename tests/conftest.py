@@ -19,6 +19,7 @@ class ModelState:
         self.raw: str | None = None
         self.delay = 0.0
         self.requests = 0
+        self.queue: list[str] = []
 
 
 @pytest.fixture
@@ -46,7 +47,12 @@ def model_server(model_state: ModelState):
                 import time
 
                 time.sleep(state.delay)
-            if state.raw is not None:
+            if state.queue:
+                body = json.dumps(
+                    {"choices": [{"message": {"content": state.queue.pop(0)}}]},
+                    ensure_ascii=False,
+                )
+            elif state.raw is not None:
                 body = state.raw
             else:
                 body = json.dumps(

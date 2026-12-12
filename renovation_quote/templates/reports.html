@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="hero"><p class="kicker">报告</p><h1>报价差异修订对照</h1>
+<p>按更新时间倒序；点开详情可看条目、门禁与工具证据。</p></section>
+{% if rows %}
+<table class="table"><thead><tr><th>编号</th><th>员工/案例</th><th>合规等级</th><th>状态</th><th>条目</th></tr></thead><tbody>
+{% for row in rows %}<tr><td><a href="/reports/{{ row.report_id }}/page">{{ row.report_id }}</a></td><td>{{ row.title }}</td><td>{{ row.payload.summary }}</td><td>{{ row.status }}</td><td>{{ row.item_count }}</td></tr>{% endfor %}
+</tbody></table>
+{% else %}<p class="empty">还没有修订稿；去模型助手生成第一份。</p>{% endif %}
+{% endblock %}

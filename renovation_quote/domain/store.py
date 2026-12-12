@@ -128,3 +128,7 @@ class SheetStore:
             "edits": json.loads(row["edits"]),
             "updated_at": row["updated_at"],
         }
+
+def db_path() -> Path:
+    """Return the SQLite path used by the CLI and web app."""
+    return Path(os.environ.get("RENOVATION_QUOTE_DB") or "build/renovation-quote.sqlite3")

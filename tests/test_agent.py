@@ -28,13 +28,13 @@ def test_seven_tools_and_argument_errors(sample_case: dict, sample_facts: dict) 
     registry = ToolRegistry(sample_facts, sample_case["sources"])
     assert len(registry.describe()) == 7
     assert registry.call("quote_overview", {})["observation"]["quote_id"] == "RQ-3072"
-    first = sample_facts["items"][0]["item_id"]
-    assert registry.call("line_detail", {"line_id": first})["observation"]["item_id"] == first
+    first = sample_facts["lines"][0]["line_id"]
+    assert registry.call("line_detail", {"line_id": first})["observation"]["line_id"] == first
     assert registry.call("source_lookup", {"source_id": "S1"})["observation"]["version"]
     with pytest.raises(ToolNotFoundError):
         registry.call("missing", {})
     with pytest.raises(ToolArgumentError):
-        registry.call("line_detail", {"item_id": "NOPE"})
+        registry.call("line_detail", {"line_id": "NOPE"})
     with pytest.raises(ToolArgumentError):
         registry.call("quote_overview", {"x": 1})
 

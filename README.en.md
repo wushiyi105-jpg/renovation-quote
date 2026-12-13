@@ -43,4 +43,4 @@ Synthetic quote RQ-3072 (89 m², 6 lines): 7 difference items (4 blocking, 3 rem
 
 ## Author
 
-罗之之 · GitHub @wushiyi105-jpg · 15071889700
+Seraphina Quinn · GitHub @wushiyi105-jpg · MarlysVervaeke@outlook.com

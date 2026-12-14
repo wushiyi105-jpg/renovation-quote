@@ -1,4 +1,4 @@
-"""Markdown rendering: eight sections of the owner-side quote check sheet."""
+"""Markdown rendering: nine sections of the owner-side quote check sheet."""
 from __future__ import annotations
 
 from typing import Any
@@ -14,11 +14,43 @@ def _pct(value: float) -> str:
     return f"{value:.0%}"
 
 
+def _provenance(meta: dict[str, Any] | None) -> list[str]:
+    if not meta:
+        return []
+    lines = ["## 0. 版本与来源", ""]
+    lines.append(f"- 阶段：{meta.get('stage', 'unknown')}")
+    lines.append(f"- 是否人工编辑：{'是' if meta.get('edited') else '否'}")
+    for label, key in (
+        ("原模型稿", "original_output_sha256"),
+        ("模型稿", "model_output_sha256"),
+        ("计划", "plan_sha256"),
+        ("成稿", "final_sha256"),
+    ):
+        value = meta.get(key)
+        if value:
+            lines.append(f"- {label}摘要：`{value}`")
+    lines.append("")
+    log = meta.get("edit_log") or []
+    if log:
+        lines.extend(["### 人工编辑记录", ""])
+        for index, item in enumerate(log, start=1):
+            fields = "/".join(item.get("fields", []))
+            lines.append(
+                f"- 第 {index} 次（{item.get('at', '')}）：{fields}；"
+                f"前稿 `{item.get('before_sha256', '')[:16]}` → "
+                f"后稿 `{item.get('after_sha256', '')[:16]}`"
+            )
+        lines.append("")
+    return lines
+
+
 def render_markdown(
+    case: dict[str, Any],
     facts: dict[str, Any],
     output: dict[str, Any],
-    meta: dict[str, Any],
+    meta: dict[str, Any] | None = None,
 ) -> str:
+    meta = meta or {}
     quote = facts["quote"]
     totals = facts["totals"]
     anchors = facts["anchors"]
@@ -29,10 +61,14 @@ def render_markdown(
 
     add(f"# 报价差异与补项核对单 · {quote['quote_id']}")
     add("")
-    add(f"- 报告编号：`{meta['report_id']}`")
-    add(f"- 案例：`{meta['case_id']}`　版本：{meta['version']}　报价日：{facts['as_of']}")
+    add(f"- 报告编号：`{case.get('report_id', '未分配')}`")
+    add(
+        f"- 案例：`{case.get('case_id', '')}`　版本：{meta.get('version', 1)}　"
+        f"报价日：{facts['as_of']}"
+    )
     add(f"- 口径：{spec.DIFFERENCE}；金额、损耗、等级均由程序复算，模型只做归因与建议")
     add("")
+    lines.extend(_provenance(meta))
 
     add("## 1. 核价结论")
     add("")
@@ -159,19 +195,22 @@ def render_markdown(
         add(f"| {check_id} | {'未通过' if check_id in failed else '通过'} |")
     add("")
     add(
-        f"门禁合计 {meta['gate_checks']} 项，"
-        f"{'全部通过' if meta['gate_passed'] else '存在未通过项'}；"
-        f"模型请求次数 {meta['model_requests']} 次。"
+        f"门禁合计 {meta.get('gate_checks', spec.GATE_CHECKS)} 项，"
+        f"{'全部通过' if meta.get('gate_passed') else '存在未通过项'}；"
+        f"模型请求次数 {meta.get('model_requests', 0)} 次。"
     )
     add("")
 
     add("## 8. 来源与摘要")
     add("")
-    add(f"- 案例：`{meta['case_id']}`；报告：`{meta['report_id']}`；版本 {meta['version']}")
-    add(f"- 输入摘要：`{meta['input_sha256']}`")
+    add(
+        f"- 案例：`{case.get('case_id', '')}`；报告：`{case.get('report_id', '')}`；"
+        f"版本 {meta.get('version', 1)}"
+    )
+    add(f"- 输入摘要：`{meta.get('input_sha256') or case.get('input_sha256', '')}`")
     add(f"- 报价单：{quote['quote_id']}（{quote['vendor']}，{quote['district']}）")
     add(f"- 指导价：{facts['reference']['name']}（{facts['reference']['version']}）")
-    for source in meta.get("sources") or []:
+    for source in case.get("sources") or []:
         add(f"- 来源：{source['name']}（{source['version']}）")
     add(
         f"- 程序摘要：申报 {totals['declared_text']} 元 / 应报 {totals['expected_text']} 元 / "

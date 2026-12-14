@@ -20,6 +20,14 @@ class ModelState:
         self.delay = 0.0
         self.requests = 0
         self.queue: list[str] = []
+        self.last_headers: dict[str, str] = {}
+        self.exchanges: list[dict] = []
+
+    def enqueue(self, content) -> None:
+        if isinstance(content, str):
+            self.queue.append(content)
+        else:
+            self.queue.append(json.dumps(content, ensure_ascii=False))
 
 
 @pytest.fixture
@@ -41,25 +49,40 @@ def model_server(model_state: ModelState):
     class Handler(BaseHTTPRequestHandler):
         def do_POST(self) -> None:  # noqa: N802
             state.requests += 1
+            state.last_headers = {
+                key.lower(): value for key, value in self.headers.items()
+            }
             length = int(self.headers.get("Content-Length", "0"))
-            self.rfile.read(length)
+            request_body = self.rfile.read(length).decode("utf-8")
             if state.delay:
                 import time
 
                 time.sleep(state.delay)
-            if state.queue:
-                body = json.dumps(
-                    {"choices": [{"message": {"content": state.queue.pop(0)}}]},
-                    ensure_ascii=False,
-                )
-            elif state.raw is not None:
+            content = state.queue.pop(0) if state.queue else state.content
+            if state.raw is not None:
                 body = state.raw
             else:
                 body = json.dumps(
-                    {"choices": [{"message": {"content": state.content or ""}}]},
+                    {"choices": [{"message": {"content": content or ""}}]},
                     ensure_ascii=False,
                 )
             data = body.encode("utf-8")
+            try:
+                request_obj = json.loads(request_body) if request_body else None
+            except json.JSONDecodeError:
+                request_obj = request_body
+            try:
+                response_obj = json.loads(body)
+            except json.JSONDecodeError:
+                response_obj = body
+            state.exchanges.append(
+                {
+                    "path": self.path,
+                    "authorization": self.headers.get("Authorization", ""),
+                    "request": request_obj,
+                    "response": response_obj,
+                }
+            )
             self.send_response(state.status)
             self.send_header("Content-Type", "application/json")
             self.send_header("Content-Length", str(len(data)))
@@ -87,5 +110,8 @@ def model_env(monkeypatch, model_server: str, tmp_path: Path) -> dict[str, str]:
     }
     for key, value in env.items():
         monkeypatch.setenv(key, value)
+    for key in ("LLM_BASE_URL", "LLM_MODEL", "LLM_API_KEY", "LLM_TIMEOUT_SECONDS"):
+        monkeypatch.setenv(key, "")
     monkeypatch.delenv("RENOVATION_QUOTE_SYNTHETIC_EVIDENCE", raising=False)
+    monkeypatch.delenv("RENOVATION_QUOTE_AGENT_EVIDENCE", raising=False)
     return env

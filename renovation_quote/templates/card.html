@@ -105,6 +105,29 @@
   <p class="sub">计划 SHA：<code>{{ row.marks.get('plan_sha256', '') }}</code>　成稿 SHA：<code>{{ row.marks.get('final_sha256', '') }}</code></p>
   {% endif %}
 
+  <h2>版本与来源</h2>
+  <p class="sub">
+    阶段 <strong>{{ row.stage }}</strong>；人工编辑 <strong>{{ '是' if row.edited else '否' }}</strong>。
+    原模型稿 <code>{{ row.digests.get('original_output_sha256', '')[:16] }}</code>，
+    模型稿 <code>{{ row.digests.get('model_output_sha256', '')[:16] }}</code>，
+    计划 <code>{{ row.digests.get('plan_sha256', '')[:16] or '无' }}</code>，
+    成稿 <code>{{ row.digests.get('final_sha256', '')[:16] }}</code>。
+  </p>
+  {% if row.edit_log %}
+  <table>
+    <tr><th>次数</th><th>时间</th><th>字段</th><th>前稿摘要</th><th>后稿摘要</th></tr>
+    {% for item in row.edit_log %}
+    <tr>
+      <td>{{ loop.index }}</td>
+      <td>{{ item.at }}</td>
+      <td>{{ item.fields | join('/') }}</td>
+      <td><code>{{ item.before_sha256[:16] }}</code></td>
+      <td><code>{{ item.after_sha256[:16] }}</code></td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% endif %}
+
   <h2>门禁与摘要</h2>
   <p>
     门禁 {{ row.marks['checks_count'] }} 项：

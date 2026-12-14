@@ -51,7 +51,8 @@ uvicorn renovation_quote.iface.web:app --reload
 
 - CLI 8 命令：`intake`/`run`/`show`/`export`/`revise`/`confirm`/`history`/`doctor`；输入无效退出码 2，模型问题 3，门禁不通过 4，找不到核对单 5。
 - Web 11 端点：`/`、`/intake`、`POST|GET /reports`、`/reports/{id}`、`/reports/{id}/page`、`/reports/{id}/sheet`、`/reports/{id}/edits`、`/reports/{id}/confirm`、`/sample`、`/healthz`。
-- 模型配置见 `.env.example`（`RENOVATION_QUOTE_MODEL_BASE_URL` / `_API_KEY` / `_NAME` / `_TIMEOUT`）。
+- 模型配置见 `.env.example`：`LLM_BASE_URL` / `LLM_API_KEY` / `LLM_MODEL` / `LLM_TIMEOUT_SECONDS` 逐字段优先，其次旧版 `RENOVATION_QUOTE_MODEL_*`，最后使用设置页保存的 SQLite 值；API Key 可为空。
+- 存储保留原始 case、draft、原模型稿、模型稿、计划、逐字段编辑日志与摘要；确认和改稿都会重建事实、重放工具轨迹、重跑 20 项门禁并逐字节复核 Markdown。
 
 ## 合成样例结果
 

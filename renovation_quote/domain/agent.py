@@ -4,9 +4,18 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
+from pathlib import Path
 from typing import Any
 
-from renovation_quote.domain.engine import GateFailure, ReportNotFound, TamperError
+from renovation_quote.domain.engine import (
+    GateFailure,
+    ReportNotFound,
+    TamperError,
+    _model_meta,
+    assemble,
+    confirm_report,
+)
 from renovation_quote.domain.facts import build_facts
 from renovation_quote.domain.gate import check_output
 from renovation_quote.domain.model import (
@@ -14,83 +23,32 @@ from renovation_quote.domain.model import (
     ModelConfig,
     build_messages,
     parse_envelope,
+    resolve_config,
 )
 from renovation_quote.domain.plan import (
     PlanError,
     explain_trace,
     plan_summary,
-    replay_tools,
+    validate_plan,
 )
-from renovation_quote.domain.plan import (
-    run_agent_plan as run_tool_plan,
-)
-from renovation_quote.domain.render import render_markdown
+from renovation_quote.domain.plan import run_agent_plan as run_tool_plan
 from renovation_quote.domain.store import SheetStore
-from renovation_quote.domain.tools import TOOL_STEP_LIMIT
+from renovation_quote.domain.tools import TOOL_STEP_LIMIT, TOOL_VERSION
 
 
-def _digest(payload: Any) -> str:
-    text = json.dumps(payload, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
-    return hashlib.sha256(text.encode("utf-8")).hexdigest()
-
-
-def _report_id(input_sha: str, version: int, output: dict[str, Any]) -> str:
-    return "RQ-" + _digest({"input": input_sha, "version": version, "output": output})[:12].upper()
-
-
-def _assemble(
-    case: dict[str, Any],
-    facts: dict[str, Any],
-    output: dict[str, Any],
-    gate: dict[str, Any],
-    plan: dict[str, Any],
-) -> dict[str, Any]:
-    from renovation_quote.domain.engine import canonical_digest
-
-    input_sha = canonical_digest(case)
-    report_id = _report_id(input_sha, 1, output)
-    meta = {
-        **case,
-        "report_id": report_id,
-        "version": 1,
-        "gate_checks": gate["checks_count"],
-        "gate_passed": gate["passed"],
-        "model_requests": plan["http_requests"],
-        "input_sha256": input_sha,
-    }
-    markdown = render_markdown(facts, output, meta)
-    marks = dict(gate)
-    marks["agent_plan"] = plan
-    record = {
-        "report_id": report_id,
-        "case_id": case["case_id"],
-        "title": case["title"],
-        "sources": case["sources"],
-        "input_sha256": input_sha,
-        "version": 1,
-        "status": "model_validated",
-        "item_count": facts["counts"]["items"],
-        "blocking": facts["counts"]["blocking"],
-        "payload": output,
-        "marks": marks,
-        "markdown": markdown,
-        "edits": [],
-        "facts": facts,
-        "proof": hashlib.sha256(markdown.encode("utf-8")).hexdigest(),
-    }
-    record["agent_plan"] = plan
-    record["plan_sha256"] = _digest(plan)
-    record["final_sha256"] = _digest(
-        {
-            "input": input_sha,
-            "output": output,
-            "gate": {"passed": gate["passed"], "failed": gate["failed"]},
-            "plan": plan,
-        }
-    )
-    marks["plan_sha256"] = record["plan_sha256"]
-    marks["final_sha256"] = record["final_sha256"]
-    return record
+def _parse_decision(content: str) -> dict[str, Any]:
+    text = content.strip()
+    if text.startswith("```"):
+        lines = text.splitlines()
+        if len(lines) >= 3 and lines[-1].strip().startswith("```"):
+            text = "\n".join(lines[1:-1])
+    try:
+        data = json.loads(text)
+    except json.JSONDecodeError as exc:
+        raise PlanError("model decision is not a JSON object") from exc
+    if not isinstance(data, dict):
+        raise PlanError("model decision must be a JSON object")
+    return data
 
 
 def run_agent_report(
@@ -108,12 +66,12 @@ def run_agent_report(
     ]
     if decide is None:
         if transport is None:
-            config = config or ModelConfig.from_env()
+            config = config or resolve_config()
             transport = HttpTransport(config)
 
         def decide(state: dict[str, Any], trace: list[dict[str, Any]]) -> dict[str, Any]:
             instruction = (
-                "你可以调用只读工具读取核价差异条目、报价明细、指导价、合同范围与来源，"
+                "你可以调用只读工具读取报价总览、报价行、差异条目、规则与来源，"
                 "然后一次性给出最终报价差异与补项核对单。"
                 "每步只输出一个 JSON 对象：\n"
                 '调用工具时：{"action":"tool","tool":"工具名","args":{...},"reason":"为什么查"}\n'
@@ -132,14 +90,32 @@ def run_agent_report(
     output, trace = run_tool_plan(facts, source_refs, decide)
     gate = check_output(output, facts)
     plan = {
-        "tool_version": "1.0",
+        "tool_version": TOOL_VERSION,
         "step_limit": TOOL_STEP_LIMIT,
         "trace": trace,
         "summary": plan_summary(trace),
         "explain": explain_trace(trace),
         "http_requests": getattr(transport, "requests_made", 0),
     }
-    record = _assemble(case, facts, output, gate, plan)
+    validate_plan(facts, source_refs, plan, output, output)
+    model_meta = _model_meta(
+        config,
+        requests=plan["http_requests"],
+        source="effective_config" if config is not None else "callback",
+    )
+    record = assemble(
+        case,
+        facts,
+        output,
+        gate,
+        plan=plan,
+        status="model_validated" if gate["passed"] else "gate_failed",
+        stage="agent",
+        original_output=output,
+        model_output=output,
+        model_meta=model_meta,
+    )
+    record["requests"] = plan["http_requests"]
     store.save(record)
     if not gate["passed"]:
         raise GateFailure(gate, record)
@@ -147,30 +123,17 @@ def run_agent_report(
     return record
 
 
-def _parse_decision(content: str) -> dict[str, Any]:
-    text = content.strip()
-    if text.startswith("```"):
-        lines = text.splitlines()
-        if len(lines) >= 3 and lines[-1].strip().startswith("```"):
-            text = "\n".join(lines[1:-1])
-    try:
-        data = json.loads(text)
-    except json.JSONDecodeError as exc:
-        raise PlanError("model decision is not a JSON object") from exc
-    if not isinstance(data, dict):
-        raise PlanError("model decision must be a JSON object")
-    return data
-
-
 def _write_agent_evidence(
     record: dict[str, Any], gate: dict[str, Any], plan: dict[str, Any]
 ) -> None:
-    import os
-    from pathlib import Path
-
     target = os.environ.get("RENOVATION_QUOTE_AGENT_EVIDENCE", "").strip()
     if not target:
         return
+    trace_sha256 = hashlib.sha256(
+        json.dumps(
+            plan["trace"], ensure_ascii=False, sort_keys=True, separators=(",", ":")
+        ).encode("utf-8")
+    ).hexdigest()
     payload = {
         "synthetic": True,
         "review_id": record["report_id"],
@@ -184,9 +147,12 @@ def _write_agent_evidence(
         "plan_sha256": record["plan_sha256"],
         "final_sha256": record["final_sha256"],
         "input_sha256": record["input_sha256"],
-        "trace_sha256": _digest(plan["trace"]),
+        "trace_sha256": trace_sha256,
         "summary_length": len(record["payload"]["summary"]),
-        "findings_count": len(record["payload"]["findings"]),
+        "findings": len(record["payload"]["findings"]),
+        "addendum": len(record["payload"]["addendum"]),
+        "digests": record.get("digests", {}),
+        "model_meta": record.get("model_meta", {}),
     }
     Path(target).parent.mkdir(parents=True, exist_ok=True)
     body = json.dumps(payload, ensure_ascii=False, indent=2) + "\n"
@@ -194,30 +160,8 @@ def _write_agent_evidence(
 
 
 def confirm_agent(report_id: str, store: SheetStore | None = None) -> dict[str, Any]:
-    store = store or SheetStore()
-    row = store.get(report_id)
-    if row is None:
-        raise ReportNotFound(report_id)
-    actual = hashlib.sha256(row["markdown"].encode("utf-8")).hexdigest()
-    if actual != row["proof"]:
-        raise TamperError(f"{report_id} markdown changed after generation")
-    plan = (row.get("marks") or {}).get("agent_plan") or {}
-    if plan.get("trace"):
-        try:
-            replay_tools(row["facts"], row["sources"], plan["trace"])
-        except PlanError as exc:
-            raise TamperError(f"{report_id} tool observations changed: {exc}") from exc
-    check = check_output(row["payload"], row["facts"])
-    if not check["passed"]:
-        raise TamperError(f"{report_id} payload no longer passes gates: {check['failed']}")
-    if row["status"] == "confirmed":
-        return row
-    marks = dict(check)
-    if plan:
-        marks["agent_plan"] = plan
-        for key in ("plan_sha256", "final_sha256"):
-            if key in (row.get("marks") or {}):
-                marks[key] = row["marks"][key]
-    record = {**row, "status": "confirmed", "marks": marks, "proof": actual}
-    store.save(record)
-    return store.get(report_id) or record
+    """Compatibility alias: web, CLI and agent records share one full verifier."""
+    return confirm_report(report_id, store)
+
+
+__all__ = ["ReportNotFound", "TamperError", "confirm_agent", "run_agent_report"]

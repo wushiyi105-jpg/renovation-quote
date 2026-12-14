@@ -1,7 +1,9 @@
 {% extends "base.html" %}
 {% block content %}
 <section class="hero"><p class="kicker">BYOK</p><h1>模型设置</h1>
-<p>Key 只保存在本机 SQLite，接口只回显掩码；探活只发一次最小请求。</p></section>
+<p>Key 只保存在本机 SQLite，接口只回显掩码。每次业务调用逐字段解析：非空的
+  <code>LLM_*</code> 或旧版 <code>RENOVATION_QUOTE_MODEL_*</code> 环境变量优先，其次使用这里保存的值；
+  “清除 Key”只清应用 Key，不删除外部环境变量，也不会复用旧 Bearer。</p></section>
 <section class="card">
   <label>Base URL<input id="base" placeholder="https://api.example.com/v1"></label>
   <label>模型名<input id="model" placeholder="model-name"></label>

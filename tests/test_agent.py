@@ -84,7 +84,7 @@ def test_confirm_rejects_tampered_observation(sample_case: dict, tmp_path) -> No
     )
     record = run_agent_report(sample_case, decide=lambda state, trace: next(steps), store=store)
     plan = record["marks"]["agent_plan"]
-    plan["trace"][0]["observation"]["quote_id"] = "LC-9999"
+    plan["trace"][0]["observation"]["quote_id"] = "RQ-9999"
     store.save({**record, "marks": {**record["marks"], "agent_plan": plan}})
     with pytest.raises(TamperError):
         confirm_agent(record["report_id"], store)

@@ -12,7 +12,7 @@ from fastapi.templating import Jinja2Templates
 
 from renovation_quote import __version__
 from renovation_quote.domain import ai_settings, spec
-from renovation_quote.domain.agent import confirm_agent, run_agent_report
+from renovation_quote.domain.agent import run_agent_report
 from renovation_quote.domain.engine import (
     CaseValidationError,
     ConfirmedVersionError,
@@ -23,6 +23,7 @@ from renovation_quote.domain.engine import (
     TamperError,
     apply_edits,
     build_draft,
+    confirm_report,
     run_report,
 )
 from renovation_quote.domain.model import (
@@ -132,6 +133,8 @@ def edit_report(report_id: str, patch: dict[str, Any]) -> dict[str, Any]:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
     except EditsRejected as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except TamperError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
     return {"report_id": record["report_id"], "version": record["version"],
             "status": record["status"]}
 
@@ -139,7 +142,7 @@ def edit_report(report_id: str, patch: dict[str, Any]) -> dict[str, Any]:
 @app.post("/reports/{report_id}/confirm")
 def confirm_report_endpoint(report_id: str) -> dict[str, Any]:
     try:
-        row = confirm_agent(report_id)
+        row = confirm_report(report_id)
     except ReportNotFound as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     except TamperError as exc:
